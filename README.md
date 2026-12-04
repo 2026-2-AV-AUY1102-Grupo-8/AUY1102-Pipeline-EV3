@@ -127,12 +127,31 @@ Ejecución exitosa de los 6 jobs: construcción de imagen Docker y pruebas unita
 
 ![Pipeline CI/CD completo en verde](docs/evidencias/ep3-01-pipeline-pr-success.png)
 
-### 6.2 Interrupción automática del despliegue ante vulnerabilidad crítica (Docker Scout)
-Al detectar vulnerabilidades críticas en una imagen base vulnerable (sin `apk upgrade --no-cache`), **Docker Scout** marca fallo (`exit-code: true`, `only-severities: critical`) y el job **Publish Docker Image to Docker Hub** queda bloqueado automáticamente (`skipped`) hasta aplicar la remediación (`node:22-alpine` + `apk upgrade --no-cache`).
+### 6.2 Interrupción automática del despliegue ante vulnerabilidad crítica (Docker Scout — Antes y Después)
 
-- **Ejecución verificable en Actions (este repositorio):** [Run #47435494433 (`Docker Scout Vulnerability Scan: failure` → `Publish Docker Image to Docker Hub: skipped`)](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/47435494433)
+#### Antes: Bloqueo automático ante vulnerabilidad crítica (`CRITICAL 1`)
+Al analizar la imagen de producción, **Docker Scout** (`only-severities: critical`, `exit-code: true`) detectó la vulnerabilidad crítica **`CVE-2026-137199`** (*OS Command Injection*, **CVSS 9.2**) en el paquete `cross-spawn@7.0.6` preinstalado dentro del `npm` global de la imagen base `node:22-alpine`. Como resultado, el job **`Docker Scout Vulnerability Scan`** falló y el job **`Publish Docker Image to Docker Hub`** quedó bloqueado automáticamente (`skipped`):
 
-![Bloqueo de despliegue por Docker Scout](docs/evidencias/ep3-02-docker-scout-bloqueo.png)
+- **Ejecución verificable en Actions (bloqueo en PR):** [Run #47436269332 (`Docker Scout Vulnerability Scan: failure` → `Publish Docker Image to Docker Hub: skipped`)](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/47436269332)
+- **Ejecución adicional en `push` a `develop`:** [Run #47435494433](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/47435494433)
+
+![Antes: Bloqueo de despliegue por Docker Scout ante vulnerabilidad crítica](docs/evidencias/ep3-02-docker-scout-antes-bloqueo.jpg)
+
+#### Solución aplicada en `Dockerfile`
+Dado que la etapa final `production` solo ejecuta `node dist/index.js` y no requiere gestores de paquetes en tiempo de ejecución, se endureció el `Dockerfile` manteniendo `apk upgrade --no-cache` y eliminando `npm`, `npx`, `corepack` y `yarn` después de instalar las dependencias de producción (`commit 993b7c8`):
+
+```dockerfile
+RUN npm install --ignore-scripts --no-audit --no-fund --omit=dev \
+    && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+```
+
+#### Después: Validación exitosa y despliegue habilitado en Docker Hub
+Tras aplicar la remediación, **Docker Scout** validó la imagen con **0 vulnerabilidades críticas**, habilitando automáticamente la publicación en **Docker Hub** con los 6 jobs en verde:
+
+- **Ejecución verificable en Actions (remediado, 6/6 jobs en verde):** [Run #47436770414 (`Docker Scout: success` → `Publish Docker Image to Docker Hub: success`)](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/47436770414)
+
+![Después: Docker Scout en verde y publicación exitosa en Docker Hub](docs/evidencias/ep3-02-docker-scout-despues-solucion.jpg)
 
 ### 6.3 Análisis estático y Quality Gate en SonarCloud
 Validación del proyecto `Joseantonio777_AUY1102-Pipeline` en SonarCloud con **Quality Gate: Passed** y `0.0%` de duplicaciones.
