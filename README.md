@@ -3,7 +3,7 @@
 **Asignatura:** AUY1102 - Ciclo de Vida del Software I  
 **Docente:** Valeria Muñoz (`@vmunozvaleria`)  
 **Integrantes:** José Villarroel · Fernando Galdamez  
-**Repositorio público:** https://github.com/2026-2-AV-AUY1102-Grupo-2/AUY1102-Pipeline-EV3  
+**Repositorio público:** https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3  
 **Fork basado en:** `Fundacion-Instituto-Profesional-Duoc-UC/AUY1102-Pipeline`
 
 > La documentación original del proyecto base (inglés) se conserva en [docs/README.en.md](docs/README.en.md) y las evidencias de la Evaluación 2 en [docs/evidencias/README.md](docs/evidencias/README.md).
@@ -54,7 +54,7 @@ flowchart LR
 
 ### Parte 1: Automatización con GitHub Actions y Docker
 
-- **Fork y visibilidad pública:** Fork creado desde `Fundacion-Instituto-Profesional-Duoc-UC/AUY1102-Pipeline` en repositorio público (`2026-2-AV-AUY1102-Grupo-2/AUY1102-Pipeline-EV3`).
+- **Fork y visibilidad pública:** Fork creado desde `Fundacion-Instituto-Profesional-Duoc-UC/AUY1102-Pipeline` en repositorio público (`2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3`).
 - **Dockerización ([`Dockerfile`](Dockerfile) y [`.dockerignore`](.dockerignore)):**
   - Construcción **multi-stage** sobre `node:22-alpine`.
   - Etapa `builder`: instala dependencias, compila TypeScript (`npm run build`) y sirve para ejecutar la suite de pruebas unitarias dentro del contenedor.
@@ -99,7 +99,7 @@ Además, se eliminaron los tokens hardcodeados de ejemplo presentes en el reposi
 
 ### Con Node.js
 ```bash
-git clone https://github.com/2026-2-AV-AUY1102-Grupo-2/AUY1102-Pipeline-EV3.git
+git clone https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3.git
 cd AUY1102-Pipeline-EV3
 npm install --ignore-scripts
 npm run build
@@ -120,13 +120,17 @@ docker build --target production -t auy1102-pipeline:prod .
 
 ## 6. Evidencias de Ejecución (Evaluación Parcial N° 3)
 
-### 6.1 Pipeline completo en verde (`pull_request` a `main` — PR #11)
-Ejecución exitosa de los 6 jobs: construcción de imagen Docker y pruebas unitarias dentro del contenedor, SonarCloud (Quality Gate), Snyk, GitHub Advanced Security (Dependency Review + Gitleaks), Docker Scout y publicación en Docker Hub.
+### 6.1 Pipeline completo en verde (`pull_request` a `main`)
+Ejecución exitosa de los 6 jobs: construcción de imagen Docker y pruebas unitarias dentro del contenedor, SonarCloud (Quality Gate), Snyk, GitHub Advanced Security (Dependency Review + TruffleHog), Docker Scout y publicación en Docker Hub.
+
+- **Ejecución verificable en Actions:** [Run #45055638032 (PR #1 `develop → main`)](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/45055638032)
 
 ![Pipeline CI/CD completo en verde](docs/evidencias/ep3-01-pipeline-pr-success.png)
 
 ### 6.2 Interrupción automática del despliegue ante vulnerabilidad crítica (Docker Scout)
-Al detectar el CVE crítico `CVE-2026-4738` en `zlib` de la imagen base, **Docker Scout** marcó fallo y el job **Publish Docker Image to Docker Hub** quedó bloqueado automáticamente (`skipped`) hasta aplicar la remediación (`apk upgrade --no-cache`).
+Al detectar vulnerabilidades críticas en una imagen base vulnerable (sin `apk upgrade --no-cache`), **Docker Scout** marca fallo (`exit-code: true`, `only-severities: critical`) y el job **Publish Docker Image to Docker Hub** queda bloqueado automáticamente (`skipped`) hasta aplicar la remediación (`node:22-alpine` + `apk upgrade --no-cache`).
+
+- **Ejecución verificable en Actions (este repositorio):** [Run #47435494433 (`Docker Scout Vulnerability Scan: failure` → `Publish Docker Image to Docker Hub: skipped`)](https://github.com/2026-2-AV-AUY1102-Grupo-8/AUY1102-Pipeline-EV3/actions/runs/47435494433)
 
 ![Bloqueo de despliegue por Docker Scout](docs/evidencias/ep3-02-docker-scout-bloqueo.png)
 
