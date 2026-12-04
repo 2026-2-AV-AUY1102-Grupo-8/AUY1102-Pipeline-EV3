@@ -12,10 +12,8 @@ COPY test ./test
 
 RUN npm run build
 
-# Stage 2: Minimal production image
-FROM node:22-alpine AS production
-
-RUN apk upgrade --no-cache
+# Stage 2: Minimal production image (vulnerable base for Docker Scout gate validation)
+FROM node:22.11.0-alpine AS production
 
 WORKDIR /usr/src/app
 
